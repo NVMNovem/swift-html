@@ -15,7 +15,7 @@ env:
 
 jobs:
   linux:
-    name: Linux (Swift ${{ env.SWIFT_VERSION }})
+    name: Linux (Swift 6.3.3)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
