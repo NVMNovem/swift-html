@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SWIFT_VERSION: "6.3.3"
+
+jobs:
+  linux:
+    name: Linux (Swift ${{ env.SWIFT_VERSION }})
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Swift
+        run: |
+          set -euo pipefail
+          base="https://download.swift.org/swift-${SWIFT_VERSION}-release/ubuntu2404/swift-${SWIFT_VERSION}-RELEASE"
+          curl -fsSL "${base}/swift-${SWIFT_VERSION}-RELEASE-ubuntu24.04.tar.gz" -o "${RUNNER_TEMP}/swift.tar.gz"
+          mkdir -p "${RUNNER_TEMP}/swift"
+          tar -xzf "${RUNNER_TEMP}/swift.tar.gz" -C "${RUNNER_TEMP}/swift" --strip-components=1
+          echo "${RUNNER_TEMP}/swift/usr/bin" >> "${GITHUB_PATH}"
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift test
+
+  macos:
+    name: macOS (Xcode latest stable)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift test
