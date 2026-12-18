@@ -1,0 +1,42 @@
+name: CI Swift Embedded
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SWIFT_VERSION: "6.3.3"
+  # SHA-256 of swift-6.3.3-RELEASE_wasm.artifactbundle.tar.gz
+  WASM_SDK_CHECKSUM: "cabfa08b73bb8ac783927ecd15fa386e99d0c139c5f232445067bcf58379cae7"
+
+jobs:
+  embedded-wasm:
+    name: Embedded Swift (Wasm)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Swift
+        run: |
+          set -euo pipefail
+          base="https://download.swift.org/swift-${SWIFT_VERSION}-release/ubuntu2404/swift-${SWIFT_VERSION}-RELEASE"
+          curl -fsSL "${base}/swift-${SWIFT_VERSION}-RELEASE-ubuntu24.04.tar.gz" -o "${RUNNER_TEMP}/swift.tar.gz"
+          mkdir -p "${RUNNER_TEMP}/swift"
+          tar -xzf "${RUNNER_TEMP}/swift.tar.gz" -C "${RUNNER_TEMP}/swift" --strip-components=1
+          echo "${RUNNER_TEMP}/swift/usr/bin" >> "${GITHUB_PATH}"
+
+      - name: Install Swift SDK for Wasm
+        run: |
+          swift sdk install \
+            "https://download.swift.org/swift-${SWIFT_VERSION}-release/wasm-sdk/swift-${SWIFT_VERSION}-RELEASE/swift-${SWIFT_VERSION}-RELEASE_wasm.artifactbundle.tar.gz" \
+            --checksum "${WASM_SDK_CHECKSUM}"
+          swift sdk list
+
+      - name: Build for Embedded Swift
+        run: swift build --swift-sdk "swift-${SWIFT_VERSION}-RELEASE_wasm-embedded"
